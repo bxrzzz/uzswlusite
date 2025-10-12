@@ -28,11 +28,9 @@ class PageModels(Base):
     position = models.IntegerField(default=None)
     dic = models.TextField(null=True, blank=True, default=None)
 
-    # Tarjima uchun yagona identifikator
     translation_key = models.CharField(max_length=100, null=True, blank=True, db_index=True)
 
     def save(self, *args, **kwargs):
-        # Har bir sahifaga unikal translation_key beriladi
         if not self.translation_key:
             self.translation_key = str(uuid.uuid4())
         super().save(*args, **kwargs)
