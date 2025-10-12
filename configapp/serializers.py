@@ -28,7 +28,6 @@ class PageSerializer(serializers.ModelSerializer):
         return PageSerializer(children, many=True).data
 
     def get_translations(self, obj):
-        """ Shu sahifaning boshqa tillardagi tarjimalarini qaytaradi """
         if not obj.translation_key:
             return {}
         translations = PageModels.objects.filter(translation_key=obj.translation_key).exclude(id=obj.id)
