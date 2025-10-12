@@ -25,7 +25,7 @@ class PageModelsAPIView(APIView):
         return Response(serializer.data, status=status.HTTP_200_OK)
 
     @swagger_auto_schema(
-        operation_description="Yangi sahifa yaratish (ota yoki child)",
+        operation_description="Yangi sahifa yaratish (ota yoki child sahifa)",
         request_body=PageSerializer,
         responses={201: PageSerializer()}
     )
@@ -63,15 +63,36 @@ class PageDetailAPIView(APIView):
 
         segments = path.strip('/').split('/')
         parent_url = segments[0]
-        parent = PageModels.objects.filter(lang=lang_id, url=parent_url, sub__isnull=True).first()
+
+        parent = PageModels.objects.filter(lang=lang_id, url=parent_url).first()
+
+        if not parent:
+            other_page = PageModels.objects.filter(url=parent_url).first()
+            if other_page and other_page.translation_key:
+                parent = PageModels.objects.filter(
+                    translation_key=other_page.translation_key,
+                    lang=lang_id
+                ).first()
+
         if not parent:
             return Response({"error": "Ota sahifa topilmadi"}, status=status.HTTP_404_NOT_FOUND)
 
         page = parent
         for slug in segments[1:]:
             child = PageModels.objects.filter(lang=lang_id, url=slug, sub=page.id).first()
+
+            if not child:
+                other_child = PageModels.objects.filter(url=slug).first()
+                if other_child and other_child.translation_key:
+                    child = PageModels.objects.filter(
+                        translation_key=other_child.translation_key,
+                        lang=lang_id,
+                        sub=page.id
+                    ).first()
+
             if not child:
                 return Response({"error": f"Child sahifa topilmadi: {slug}"}, status=status.HTTP_404_NOT_FOUND)
+
             page = child
 
         serializer = PageSerializer(page)
@@ -91,21 +112,29 @@ class PageDetailAPIView(APIView):
         data = request.data.copy()
         data['lang'] = lang_id
 
+        parent = None
         if path:
             segments = path.strip('/').split('/')
             parent_url = segments[0]
-            parent = PageModels.objects.filter(lang=lang_id, url=parent_url, sub__isnull=True).first()
+            parent = PageModels.objects.filter(lang=lang_id, url=parent_url).first()
+
+            if not parent:
+                other_parent = PageModels.objects.filter(url=parent_url).first()
+                if other_parent and other_parent.translation_key:
+                    parent = PageModels.objects.filter(
+                        translation_key=other_parent.translation_key,
+                        lang=lang_id
+                    ).first()
+
             if not parent:
                 return Response({"error": "Ota sahifa topilmadi"}, status=status.HTTP_404_NOT_FOUND)
 
-            page = parent
-            for slug in segments[1:]:
-                child = PageModels.objects.filter(lang=lang_id, url=slug, sub=page.id).first()
-                if not child:
-                    return Response({"error": f"Child sahifa topilmadi: {slug}"}, status=status.HTTP_404_NOT_FOUND)
-                page = child
+            data['sub'] = parent.id
 
-            data['sub'] = page.id
+        if 'translation_of' in data:
+            base_page = PageModels.objects.filter(id=data['translation_of']).first()
+            if base_page:
+                data['translation_key'] = base_page.translation_key
 
         serializer = PageSerializer(data=data)
         if serializer.is_valid():
@@ -136,6 +165,13 @@ class PageDetailAPIView(APIView):
             if not child:
                 return Response({"error": f"Child sahifa topilmadi: {slug}"}, status=status.HTTP_404_NOT_FOUND)
             page = child
+        if not page:
+            other_page = PageModels.objects.filter(url=segments[-1]).first()
+            if other_page and other_page.translation_key:
+                page = PageModels.objects.filter(
+                    translation_key=other_page.translation_key,
+                    lang=lang_id
+                ).first()
 
         serializer = PageSerializer(page, data=request.data, partial=True)
         if serializer.is_valid():
@@ -165,6 +201,13 @@ class PageDetailAPIView(APIView):
             if not child:
                 return Response({"error": f"Child sahifa topilmadi: {slug}"}, status=status.HTTP_404_NOT_FOUND)
             page = child
+        if not page:
+            other_page = PageModels.objects.filter(url=segments[-1]).first()
+            if other_page and other_page.translation_key:
+                page = PageModels.objects.filter(
+                    translation_key=other_page.translation_key,
+                    lang=lang_id
+                ).first()
 
         page.delete()
         return Response({"message": "Deleted successfully"}, status=status.HTTP_204_NO_CONTENT)

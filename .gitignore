@@ -7,3 +7,6 @@ pycache/
 Thumbs.db
 .idea/
 create_pages.py
+fix_translation_keys.py
+management
+management/
