@@ -48,7 +48,6 @@ class Category(models.Model):
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = slugify(self.title)
-        # agar translation_key bo'lmasa, default qilib slugning asosiy qismidan beramiz
         if not self.translation_key:
             # slug may be like "about-uz" but we only want base key (without lang suffix)
             self.translation_key = self.slug.rsplit('-', 1)[0]

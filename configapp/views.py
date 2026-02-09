@@ -102,7 +102,7 @@ class PageDetailAPIView(APIView):
     def get(self, request, lang_code, path=None):
         lang_id = self._get_lang_id(lang_code)
         if not lang_id:
-            return Response({"error": "Til topilmadi"}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"error": "Til topilmadi!"}, status=status.HTTP_404_NOT_FOUND)
 
         if not path:
             pages = PageModels.objects.filter(lang=lang_id, sub__isnull=True).order_by("position")
